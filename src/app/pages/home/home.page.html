@@ -1,0 +1,155 @@
+<ion-content [fullscreen]="true">
+  
+  <!-- Premium Loading Overlay -->
+  <div class="biz-loading-overlay" *ngIf="isLoading">
+    <div class="loading-content">
+      <div class="logo-wrapper">
+        <img src="assets/logo.png" alt="Logo">
+        <div class="logo-glow"></div>
+      </div>
+      <div class="loading-text">Memuat Brankas Aman...</div>
+      <ion-spinner name="crescent" color="primary"></ion-spinner>
+    </div>
+  </div>
+
+  <!-- Mesh Gradient Background Overlay -->
+  <div class="mesh-overlay"></div>
+
+  <!-- Pro Sticky Header -->
+  <div class="biz-pg-header">
+    <div class="header-left">
+      <div class="logo-container">
+        <img src="assets/logo.png" alt="Logo">
+      </div>
+      <div class="title-group">
+        <div class="pg-welcome">Brankas Anda</div>
+        <div class="pg-title">Password<span style="color: #2563EB;">Ku</span></div>
+      </div>
+    </div>
+    <div class="export-btn" (click)="openModal()">
+      <ion-icon name="add"></ion-icon>
+    </div>
+  </div>
+
+  <!-- Floating Search & Categories -->
+  <div class="biz-search-section">
+    <div class="biz-search-box">
+      <ion-icon name="search"></ion-icon>
+      <input type="text" [(ngModel)]="searchQuery" (input)="applyFilter()" placeholder="Cari kredensial...">
+    </div>
+
+    <div class="biz-chip-scroll">
+      <div class="biz-chip" [class.active]="selectedCategory === 'All'" (click)="selectedCategory = 'All'; applyFilter()">All Accounts</div>
+      <div class="biz-chip" *ngFor="let c of categories" [class.active]="selectedCategory === c" (click)="selectedCategory = c; applyFilter()">{{ c }}</div>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div class="biz-empty-state" *ngIf="filteredPasswords.length === 0">
+    <ion-icon name="lock-closed-outline"></ion-icon>
+    <div class="biz-title">{{ searchQuery ? 'Akun tidak ditemukan' : 'Brankas Masih Kosong' }}</div>
+    <div class="biz-caption">Ketuk ikon tambah untuk mengamankan akun pertama Anda.</div>
+  </div>
+
+  <!-- Designer Card List -->
+  <div class="biz-product-grid">
+    <div class="biz-product-card" *ngFor="let p of filteredPasswords">
+      <div class="biz-card-content">
+        <div class="flex-between">
+          <div class="biz-badge">{{ p.category }}</div>
+          <div class="biz-status-badge">SECURED</div>
+        </div>
+        <h3 class="biz-prod-name">{{ p.title }}</h3>
+
+        <div class="detail-row">
+          <ion-icon name="person-outline"></ion-icon>
+          <div class="detail-info">
+            <p>Username</p>
+            <h3>{{ p.username }}</h3>
+          </div>
+          <button class="icon-btn" (click)="copyToClipboard(p.username, 'Username')">
+            <ion-icon name="copy-outline"></ion-icon>
+          </button>
+        </div>
+
+        <div class="detail-row">
+          <ion-icon name="key-outline"></ion-icon>
+          <div class="detail-info">
+            <p>Password</p>
+            <h3>{{ showPasswords[p.id] ? p.password : '••••••••••••' }}</h3>
+          </div>
+          <div class="action-row">
+            <button class="icon-btn" (click)="togglePassword(p.id)">
+              <ion-icon [name]="showPasswords[p.id] ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+            </button>
+            <button class="icon-btn" (click)="copyToClipboard(p.password, 'Password')">
+              <ion-icon name="copy-outline"></ion-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="biz-card-footer">
+        <button class="action-btn text-blue" (click)="openModal(p)">EDIT</button>
+        <button class="action-btn text-red" (click)="deleteEntry(p.id)">HAPUS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Modal -->
+  <ion-modal [isOpen]="isModalOpen" (didDismiss)="isModalOpen = false" class="biz-modal">
+    <ng-template>
+      <ion-header class="ion-no-border">
+        <ion-toolbar class="white-toolbar">
+          <ion-title>{{ editingEntry ? 'Update Account' : 'New Account' }}</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="closeModal()">
+              <ion-icon name="close-circle" style="font-size: 24px; color: #64748b;"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      
+      <ion-content>
+        <div class="biz-form-wrapper">
+          <div class="biz-field">
+            <label>NAMA AKUN / SITUS</label>
+            <input type="text" [(ngModel)]="formData.title" placeholder="Contoh: Gmail Utama">
+          </div>
+
+          <div class="biz-field">
+            <label>KATEGORI</label>
+            <ion-select [(ngModel)]="formData.category" interface="popover" toggleIcon="chevron-down-outline" expandedIcon="chevron-up-outline">
+              <ion-select-option *ngFor="let c of categories" [value]="c">{{ c }}</ion-select-option>
+            </ion-select>
+          </div>
+
+          <div class="biz-field">
+            <label>USERNAME / EMAIL</label>
+            <input type="text" [(ngModel)]="formData.username" placeholder="Masukkan username">
+          </div>
+
+          <div class="biz-field">
+            <label>PASSWORD</label>
+            <div class="input-with-icon">
+              <input [type]="'text'" [(ngModel)]="formData.password" placeholder="Password aman" style="border: none; padding: 0;">
+              <ion-icon name="refresh-outline" (click)="generatePass()"></ion-icon>
+            </div>
+            <p style="font-size: 11px; color: #64748b; margin-top: 4px;">Gunakan tombol refresh untuk password otomatis.</p>
+          </div>
+
+          <div class="biz-field">
+            <label>NOTES (OPSIONAL)</label>
+            <textarea [(ngModel)]="formData.notes" rows="3" placeholder="Tambahkan catatan..."></textarea>
+          </div>
+
+          <button class="biz-btn-primary" (click)="saveEntry()">
+            <ion-icon name="checkmark-circle-outline"></ion-icon>
+            {{ editingEntry ? 'SIMPAN PERUBAHAN' : 'SIMPAN AKUN' }}
+          </button>
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+</ion-content>

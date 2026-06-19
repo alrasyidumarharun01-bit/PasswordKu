@@ -1,0 +1,7 @@
+{
+  "name": "PasswordKu",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
